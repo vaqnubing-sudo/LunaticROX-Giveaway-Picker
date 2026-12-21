@@ -322,6 +322,37 @@ async def remove_winner(request: Request, body: dict):
         "winner_count": len(data["winners"]),
     }
 
+@app.post("/api/test-participant")
+async def add_test_participant(request: Request, body: dict):
+    data = get_session_data(request)
+
+    username = body.get("username", "").strip()
+    nickname = body.get("nickname", username).strip()
+
+    if not username:
+        raise HTTPException(
+            status_code=400,
+            detail="Username is required."
+        )
+
+    username_key = username.casefold()
+
+    if username_key in data["participants"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Participant already exists."
+        )
+
+    data["participants"][username_key] = {
+        "username": username,
+        "nickname": nickname,
+    }
+
+    return {
+        "message": "Test participant added!",
+        "participant_count": len(data["participants"])
+    }
+    
 @app.on_event("shutdown")
 async def shutdown():
     for data in sessions.values():
