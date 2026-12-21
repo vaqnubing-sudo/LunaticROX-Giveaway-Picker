@@ -107,22 +107,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 #participantList {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 10px;
-    width: 100%;
-}
-
-#participantList > div {
-    display: block;
-    min-width: 0;
-    max-width: 100%;
-    padding: 10px;
-    background: #10121a;
-    border-radius: 7px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-    line-height: 1.5;
+    gap: 8px;
 }
 
 .participant {
@@ -521,12 +506,12 @@ async function updateParticipants() {
 
         const list = document.getElementById("participantList");
 
-        if (data.participants.length === 0) {
-			list.innerHTML = "<div style='grid-column: 1 / -1;'>No participants yet.</div>";
+		if (data.participants.length === 0) {
+    		list.textContent = "No participants yet.";
 		} else {
-			list.innerHTML = data.participants.map(person =>
-				`<div>${person.nickname} (@${person.username})</div>`
-			).join("");
+    		list.textContent = data.participants.map(person =>
+        		person.nickname + " (@" + person.username + ")"
+   			 ).join("\n");
 		}
 		
 		const winnerList = document.getElementById("previousWinners");
