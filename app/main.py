@@ -297,6 +297,30 @@ async def draw_winners(request: Request, body: DrawRequest):
         "winner_count": len(data["winners"]),
     }
 
+@app.post("/api/remove-winner")
+async def remove_winner(request: Request, body: dict):
+    data = get_session_data(request)
+
+    username = body.get("username", "").casefold()
+
+    original_count = len(data["winners"])
+
+    data["winners"] = [
+        winner
+        for winner in data["winners"]
+        if winner["username"].casefold() != username
+    ]
+
+    if len(data["winners"]) == original_count:
+        raise HTTPException(
+            status_code=404,
+            detail="Winner not found."
+        )
+
+    return {
+        "message": "Winner removed successfully.",
+        "winner_count": len(data["winners"]),
+    }
 
 @app.on_event("shutdown")
 async def shutdown():
