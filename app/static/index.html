@@ -574,10 +574,21 @@ if (data.winners.length === 0) {
             updateParticipants();
         };
 
-        item.appendChild(name);
+                item.appendChild(name);
         item.appendChild(removeBtn);
         winnerList.appendChild(item);
     });
+}
+
+        if (data.status === "Connected") {
+            statusText.textContent = "Connected to @" + data.username;
+        } else if (data.status.startsWith("Connection error:")) {
+            statusText.textContent = data.status;
+        }
+
+    } catch (error) {
+        console.error(error);
+    }
 }
 
 setInterval(updateParticipants, 1000);
