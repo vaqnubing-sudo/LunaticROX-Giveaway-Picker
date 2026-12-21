@@ -136,7 +136,7 @@ async def get_status(request: Request):
 async def connect_live(request: Request, body: ConnectRequest):
     data = get_session_data(request)
 
-        try:
+    try:
         username = extract_username(body.live_url)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
