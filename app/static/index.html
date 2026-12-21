@@ -107,12 +107,17 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 #participantList {
     display: grid;
-    grid-template-columns: repeat(15, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 8px;
 }
 
 #participantList > div {
-    white-space: nowrap;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 10px;
+    background: #10121a;
+    border-radius: 7px;
 }
 
 .participant {
