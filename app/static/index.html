@@ -532,22 +532,52 @@ async function updateParticipants() {
 		
 		const winnerList = document.getElementById("previousWinners");
 
-	if (data.winners.length === 0) {
-		winnerList.textContent = "No winners yet.";
-	} else {
-		winnerList.textContent = data.winners.map(
-			winner => "🏆 " + winner.nickname
-		).join("\n");
-	}
+winnerList.replaceChildren();
 
-        if (data.status === "Connected") {
-            statusText.textContent = "Connected to @" + data.username;
-        } else if (data.status.startsWith("Connection error:")) {
-            statusText.textContent = data.status;
-        }
-    } catch (error) {
-        console.error(error);
-    }
+if (data.winners.length === 0) {
+    winnerList.textContent = "No winners yet.";
+} else {
+    data.winners.forEach(winner => {
+        const item = document.createElement("div");
+
+        const name = document.createElement("span");
+        name.textContent = "🏆 " + winner.nickname;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.textContent = "Remove";
+        removeBtn.style.marginLeft = "10px";
+
+        removeBtn.onclick = async () => {
+            const confirmed = confirm(
+                `Remove ${winner.nickname} from the winners list? They will be eligible for another draw.`
+            );
+
+            if (!confirmed) return;
+
+            const response = await fetch("/api/remove-winner", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    username: winner.username
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                alert(result.detail || "Failed to remove winner.");
+                return;
+            }
+
+            updateParticipants();
+        };
+
+        item.appendChild(name);
+        item.appendChild(removeBtn);
+        winnerList.appendChild(item);
+    });
 }
 
 setInterval(updateParticipants, 1000);
