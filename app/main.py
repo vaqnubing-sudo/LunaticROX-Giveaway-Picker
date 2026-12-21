@@ -29,6 +29,17 @@ if not SESSION_SECRET:
 
 app = FastAPI(title="LunaticROX Giveaway Picker")
 
+@app.middleware("http")
+async def prevent_html_caching(request: Request, call_next):
+    response = await call_next(request)
+
+    if "text/html" in response.headers.get("content-type", ""):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+
+    return response
+    
 app.add_middleware(
     SessionMiddleware,
     secret_key=SESSION_SECRET,
