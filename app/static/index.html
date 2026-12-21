@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LunaticROX Giveaway Picker</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #10121a;
+    color: #f5f5f5;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    padding: 24px;
+    text-align: center;
+    border-bottom: 1px solid #292d3b;
+}
+
+header h1 {
+    margin: 0;
+    color: #a78bfa;
+    font-size: 28px;
+}
+
+header p { color: #9297a8; }
+
+main {
+    max-width: 850px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+.panel {
+    background: #191c28;
+    border: 1px solid #303448;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+h2 { margin-top: 0; font-size: 19px; }
+
+label {
+    display: block;
+    margin: 18px 0 8px;
+    color: #b8bbca;
+}
+
+input, button {
+    width: 100%;
+    padding: 13px;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+input {
+    background: #10121a;
+    border: 1px solid #383d52;
+    color: white;
+    outline: none;
+}
+
+button {
+    margin-top: 18px;
+    border: none;
+    background: #8b5cf6;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover { background: #7544df; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.stat {
+    padding: 20px;
+    background: #10121a;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.stat strong {
+    display: block;
+    color: #a78bfa;
+    font-size: 30px;
+    margin-bottom: 5px;
+}
+
+#status, #winnerResult {
+    color: #9297a8;
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+#participantList {
+    display: grid;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    gap: 8px;
+}
+
+#participantList > div {
+    white-space: nowrap;
+}
+
+.participant {
+    padding: 10px;
+    background: #10121a;
+    border-radius: 7px;
+}
+
+@media (max-width: 600px) {
+    main { margin: 15px auto; }
+}
+
+/* RAGNAROK X WINNER POPUP */
+
+.winner-popup {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(5, 4, 15, 0.92);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.winner-frame {
+    width: 100%;
+    max-width: 600px;
+    padding: 45px 25px;
+    text-align: center;
+    background: linear-gradient(145deg, #251a3c, #100d20, #302044);
+    border: 3px solid #d6ad55;
+    outline: 2px solid #75552c;
+    outline-offset: 7px;
+    box-shadow: 0 0 25px rgba(167, 139, 250, 0.5);
+	animation: winnerAppear 0.8s ease-out, goldenAura 3s ease-in-out 0.8s infinite alternate;
+}
+
+.winner-frame h1 {
+    color: #f6d98b;
+    font-size: 30px;
+    letter-spacing: 4px;
+    text-shadow: 0 0 15px #d6ad55;
+}
+
+.winner-divider {
+    width: 75%;
+    height: 2px;
+    margin: 25px auto;
+    background: linear-gradient(90deg, transparent, #e8c36b, transparent);
+}
+
+.winner-label {
+    color: #c8b6e8;
+    letter-spacing: 3px;
+    font-size: 13px;
+}
+
+.winner-frame h2 {
+    color: #ffffff;
+    font-size: 48px;
+    margin: 25px 0;
+    text-shadow: 0 0 12px #a78bfa, 0 0 25px #8b5cf6;
+    animation: magicalGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes magicalGlow {
+    from {
+        text-shadow: 0 0 10px #a78bfa, 0 0 20px #8b5cf6;
+    }
+    to {
+        text-shadow: 0 0 20px #c4b5fd, 0 0 40px #8b5cf6, 0 0 60px #6d28d9;
+    }
+}
+
+@keyframes goldenAura {
+    from {
+        box-shadow: 0 0 20px rgba(214, 173, 85, 0.25),
+                    0 0 35px rgba(139, 92, 246, 0.3);
+    }
+    to {
+        box-shadow: 0 0 35px rgba(246, 217, 139, 0.65),
+                    0 0 55px rgba(139, 92, 246, 0.55);
+    }
+}
+
+.winner-decoration {
+    color: #f6d98b;
+    font-size: 28px;
+    letter-spacing: 12px;
+}
+
+.close-winner-btn {
+    width: auto;
+    min-width: 140px;
+    padding: 12px 30px;
+    margin-top: 25px;
+    background: linear-gradient(135deg, #8b6a35, #d6ad55);
+    color: #1a1420;
+    border: 1px solid #f6d98b;
+    font-weight: bold;
+    letter-spacing: 2px;
+    cursor: pointer;
+}
+
+.close-winner-btn:hover {
+    background: #f6d98b;
+}
+
+@keyframes winnerAppear {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.magic-particles {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.magic-particles span {
+    position: absolute;
+    color: #f6d98b;
+    font-size: 24px;
+    text-shadow: 0 0 12px #d6ad55, 0 0 20px #a78bfa;
+    animation: floatingMagic 4s ease-in-out infinite;
+}
+
+.magic-particles span:nth-child(1) { left: 15%; top: 25%; }
+.magic-particles span:nth-child(2) { left: 80%; top: 20%; animation-delay: 1s; }
+.magic-particles span:nth-child(3) { left: 10%; top: 70%; animation-delay: 2s; }
+.magic-particles span:nth-child(4) { left: 88%; top: 65%; animation-delay: 0.5s; }
+.magic-particles span:nth-child(5) { left: 25%; top: 85%; animation-delay: 1.5s; }
+.magic-particles span:nth-child(6) { left: 72%; top: 80%; animation-delay: 2.5s; }
+.magic-particles span:nth-child(7) { left: 35%; top: 15%; animation-delay: 3s; }
+.magic-particles span:nth-child(8) { left: 65%; top: 12%; animation-delay: 1.8s; }
+
+@keyframes floatingMagic {
+    0%, 100% {
+        opacity: 0.2;
+        transform: translateY(0) scale(0.8) rotate(0deg);
+    }
+    50% {
+        opacity: 1;
+        transform: translateY(-25px) scale(1.2) rotate(45deg);
+    }
+}
+
+</style>
+</head>
+
+<body>
+<header>
+    <h1>LunaticROX</h1>
+    <p>Giveaway Picker</p>
+</header>
+
+<main>
+    <section class="panel">
+        <h2>Connect to TikTok LIVE</h2>
+
+        <label for="liveUrl">TikTok LIVE URL</label>
+        <input id="liveUrl" type="url"
+            placeholder="https://www.tiktok.com/@username/live">
+
+        <label for="keyword">Entry Keyword</label>
+        <input id="keyword" type="text" value="JOIN">
+
+        <button id="connectBtn">Connect to LIVE</button>
+        <p id="status">Not connected</p>
+    </section>
+
+    <section class="panel">
+        <h2>Giveaway Statistics</h2>
+        <div class="stats">
+            <div class="stat">
+                <strong id="participantCount">0</strong>
+                Participants
+            </div>
+            <div class="stat">
+                <strong id="winnerCount">0</strong>
+                Winners
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Participants</h2>
+        <div id="participantList">No participants yet.</div>
+    </section>
+	
+	<section class="panel">
+		<h2>🏆 Previous Winners</h2>
+		<div id="previousWinners">No winners yet.</div>
+	</section>
+
+    <section class="panel">
+        <h2>Winner Selection</h2>
+        <label for="winnerAmount">Number of winners</label>
+        <input id="winnerAmount" type="number" min="1" value="1">
+        <button id="drawBtn">Draw Winner</button>
+        <p id="winnerResult">No winner selected.</p>
+    </section>
+	
+	<section class="panel">
+		<h2>Giveaway Controls</h2>
+
+		<button id="disconnectBtn">
+			Disconnect LIVE
+		</button>
+
+		<button id="resetBtn">
+			Reset Giveaway
+		</button>
+	</section>
+
+</main>
+
+	<div id="winnerPopup" class="winner-popup">
+		<div class="magic-particles">
+			<span>✦</span>
+			<span>✧</span>
+			<span>✦</span>
+			<span>✧</span>
+			<span>✦</span>
+			<span>✧</span>
+			<span>✦</span>
+			<span>✧</span>
+		</div>
+		
+		<div class="winner-frame">
+			<div class="winner-decoration">✦ ✧ ✦</div>
+			<h1>GIVEAWAY WINNER</h1>
+			<div class="winner-divider"></div>
+			<p class="winner-label">CONGRATULATIONS, ADVENTURER!</p>
+			<h2 id="popupWinnerName">sonroxz</h2>
+			<div class="winner-decoration">✦ ✧ ✦</div>
+			
+			<button id="closeWinnerPopup" class="close-winner-btn">
+				CLOSE
+			</button>
+		</div>
+	</div>
+
+<script>
+
+const connectBtn = document.getElementById("connectBtn");
+const statusText = document.getElementById("status");
+
+	document.getElementById("disconnectBtn").addEventListener("click", async () => {
+		if (!confirm("Are you sure you want to disconnect from TikTok LIVE?")) {
+			return;
+		}
+
+		try {
+			const response = await fetch("/api/disconnect", {
+				method: "POST"
+			});
+
+			const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Disconnection failed.");
+			}
+
+			statusText.textContent = data.message;
+			} catch (error) {
+        statusText.textContent = error.message;
+		}
+	});
+	
+	document.getElementById("resetBtn").addEventListener("click", async () => {
+		if (!confirm("Are you sure you want to reset this giveaway? All participants and winners will be deleted.")) {
+			return;
+		}
+
+		try {
+			const response = await fetch("/api/reset", {
+				method: "POST"
+			});
+
+			const data = await response.json();
+
+			if (!response.ok) {
+				throw new Error(data.detail || "Reset failed.");
+			}
+
+			statusText.textContent = data.message;
+			document.getElementById("winnerResult").textContent =
+				"No winner selected.";
+
+			document.getElementById("winnerPopup").style.display = "none";
+
+			updateParticipants();
+			} catch (error) {
+			statusText.textContent = error.message;
+		}
+	});
+
+	document.getElementById("closeWinnerPopup").addEventListener("click", () => {
+		document.getElementById("winnerPopup").style.display = "none";
+	});
+
+	connectBtn.addEventListener("click", async () => {
+    const liveUrl = document.getElementById("liveUrl").value.trim();
+    const keyword = document.getElementById("keyword").value.trim();
+
+    if (!liveUrl) {
+        statusText.textContent = "Please enter a TikTok LIVE URL.";
+        return;
+    }
+
+    connectBtn.disabled = true;
+    statusText.textContent = "Connecting...";
+
+    try {
+        const response = await fetch("/api/connect", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                live_url: liveUrl,
+                keyword: keyword
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Connection failed.");
+        }
+
+        statusText.textContent = data.message;
+    } catch (error) {
+        statusText.textContent = error.message;
+    } finally {
+        connectBtn.disabled = false;
+    }
+});
+
+document.getElementById("drawBtn").addEventListener("click", async () => {
+    const amount = Number(document.getElementById("winnerAmount").value);
+    const result = document.getElementById("winnerResult");
+    const drawBtn = document.getElementById("drawBtn");
+
+    drawBtn.disabled = true;
+    result.textContent = "Selecting winner...";
+
+    try {
+        const response = await fetch("/api/draw", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({amount: amount})
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Drawing failed.");
+        }
+
+        result.textContent = "🎉 " + data.new_winners.map(
+            winner => winner.nickname + " (@" + winner.username + ")"
+        ).join(" | ");
+		
+		document.getElementById("popupWinnerName").textContent =
+		data.new_winners.map(winner => winner.nickname).join(", ");
+
+		document.getElementById("winnerPopup").style.display = "flex";
+
+        updateParticipants();
+    } catch (error) {
+        result.textContent = error.message;
+    } finally {
+        drawBtn.disabled = false;
+    }
+});
+
+async function updateParticipants() {
+    try {
+        const response = await fetch("/api/status");
+        const data = await response.json();
+
+        document.getElementById("participantCount").textContent =
+            data.participant_count;
+
+        document.getElementById("winnerCount").textContent =
+            data.winner_count;
+
+        const list = document.getElementById("participantList");
+
+        if (data.participants.length === 0) {
+			list.innerHTML = "<div style='grid-column: 1 / -1;'>No participants yet.</div>";
+		} else {
+			list.innerHTML = data.participants.map(person =>
+				`<div>${person.nickname} (@${person.username})</div>`
+			).join("");
+		}
+		
+		const winnerList = document.getElementById("previousWinners");
+
+	if (data.winners.length === 0) {
+		winnerList.textContent = "No winners yet.";
+	} else {
+		winnerList.textContent = data.winners.map(
+			winner => "🏆 " + winner.nickname
+		).join("\n");
+	}
+
+        if (data.status === "Connected") {
+            statusText.textContent = "Connected to @" + data.username;
+        } else if (data.status.startsWith("Connection error:")) {
+            statusText.textContent = data.status;
+        }
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+setInterval(updateParticipants, 1000);
+updateParticipants();
+</script>
+</body>
+</html>
