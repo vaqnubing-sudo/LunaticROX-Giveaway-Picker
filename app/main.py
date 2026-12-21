@@ -173,6 +173,7 @@ async def connect_live(request: Request, body: ConnectRequest):
         data["participants"].clear()
         data["winners"].clear()
         data["keyword"] = new_keyword
+        data["keywords"] = [keyword.casefold() for keyword in new_keywords]
         data["connected_username"] = username
         data["status"] = "Connecting..."
 
@@ -192,7 +193,7 @@ async def connect_live(request: Request, body: ConnectRequest):
             message = event.comment or ""
 
           
-            if message.strip().casefold() == data["keyword"].casefold():
+            if message.strip().casefold() in data["keywords"]:
                 unique_name = event.user.unique_id.casefold()
 
                 if unique_name not in data["participants"]:
