@@ -173,8 +173,8 @@ async def connect_live(request: Request, body: ConnectRequest):
 
             message = event.comment or ""
 
-            # Exact, case-sensitive keyword matching.
-            if message.strip() == data["keyword"]:
+          
+            if message.strip().casefold() == data["keyword"].casefold():
                 unique_name = event.user.unique_id.casefold()
 
                 if unique_name not in data["participants"]:
