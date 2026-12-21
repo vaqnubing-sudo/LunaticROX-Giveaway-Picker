@@ -106,8 +106,17 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
 #participantList {
-    white-space: pre-line;
-    line-height: 1.8;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#participantList > div {
+    display: block;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
 }
 
 .participant {
@@ -509,9 +518,9 @@ async function updateParticipants() {
 		if (data.participants.length === 0) {
     		list.textContent = "No participants yet.";
 		} else {
-    		list.textContent = data.participants.map(person =>
-        		person.nickname + " (@" + person.username + ")"
-   			 ).join("\n");
+    		list.innerHTML = data.participants.map(person =>
+       		 `<div>${person.nickname} (@${person.username})</div>`
+   		 	).join("");
 		}
 		
 		const winnerList = document.getElementById("previousWinners");
