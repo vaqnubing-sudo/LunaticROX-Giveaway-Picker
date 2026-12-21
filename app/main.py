@@ -1,29 +1,73 @@
 
 import asyncio
+import os
 import random
 import re
+import secrets
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, HTTPException
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from starlette.middleware.sessions import SessionMiddleware
 from TikTokLive import TikTokLiveClient
 from TikTokLive.events import ConnectEvent, CommentEvent
 
-app = FastAPI(title="LunaticROX Giveaway Picker")
 
 BASE_DIR = Path(__file__).resolve().parent
-app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+PROJECT_DIR = BASE_DIR.parent
 
-client = None
-participants = {}
-winners = []
-keyword = "JOIN"
-connected_username = None
-connection_task = None
-status = "Not connected"
+load_dotenv(PROJECT_DIR / ".env")
+
+SESSION_SECRET = os.getenv("SESSION_SECRET")
+
+if not SESSION_SECRET:
+    raise RuntimeError("SESSION_SECRET is missing from the .env file.")
+
+app = FastAPI(title="LunaticROX Giveaway Picker")
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SESSION_SECRET,
+    session_cookie="lunaticrox_session",
+    max_age=60 * 60 * 24 * 7,
+    same_site="lax",
+    https_only=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+)
+
+app.mount(
+    "/static",
+    StaticFiles(directory=BASE_DIR / "static"),
+    name="static"
+)
+
+# Each browser session has its own independent giveaway data.
+sessions = {}
+
+
+def get_session_data(request: Request):
+    session_id = request.session.get("session_id")
+
+    if not session_id:
+        session_id = secrets.token_urlsafe(32)
+        request.session["session_id"] = session_id
+
+    if session_id not in sessions:
+        sessions[session_id] = {
+            "client": None,
+            "participants": {},
+            "winners": [],
+            "keyword": "JOIN",
+            "connected_username": None,
+            "connection_task": None,
+            "status": "Not connected",
+            "lock": asyncio.Lock(),
+        }
+
+    return sessions[session_id]
 
 
 class ConnectRequest(BaseModel):
@@ -38,13 +82,20 @@ class DrawRequest(BaseModel):
 def extract_username(url):
     parsed = urlparse(url.strip())
 
-    if parsed.hostname not in ("www.tiktok.com", "tiktok.com", "m.tiktok.com"):
+    if parsed.hostname not in (
+        "www.tiktok.com",
+        "tiktok.com",
+        "m.tiktok.com"
+    ):
         raise ValueError("Invalid TikTok URL.")
 
     match = re.match(r"^/@([A-Za-z0-9._]+)/live/?$", parsed.path)
 
     if not match:
-        raise ValueError("Use a TikTok LIVE URL, such as https://www.tiktok.com/@username/live")
+        raise ValueError(
+            "Use a TikTok LIVE URL, such as "
+            "https://www.tiktok.com/@username/live"
+        )
 
     return match.group(1)
 
@@ -55,125 +106,186 @@ async def home():
 
 
 @app.get("/api/status")
-async def get_status():
+async def get_status(request: Request):
+    data = get_session_data(request)
+
     return {
-        "status": status,
-        "username": connected_username,
-        "keyword": keyword,
-        "participant_count": len(participants),
-        "participants": list(participants.values()),
-        "winner_count": len(winners),
-        "winners": winners,
+        "status": data["status"],
+        "username": data["connected_username"],
+        "keyword": data["keyword"],
+        "participant_count": len(data["participants"]),
+        "participants": list(data["participants"].values()),
+        "winner_count": len(data["winners"]),
+        "winners": data["winners"],
     }
 
 
 @app.post("/api/connect")
-async def connect_live(request: ConnectRequest):
-    global client, keyword, connected_username, connection_task, status
-
-    if client and client.connected:
-        raise HTTPException(status_code=400, detail="Already connected. Stop the current connection first.")
+async def connect_live(request: Request, body: ConnectRequest):
+    data = get_session_data(request)
 
     try:
-        username = extract_username(request.live_url)
+        username = extract_username(body.live_url)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
-    keyword = request.keyword.strip()
+    new_keyword = body.keyword.strip()
 
-    if not keyword:
-        raise HTTPException(status_code=400, detail="Entry keyword cannot be empty.")
+    if not new_keyword:
+        raise HTTPException(
+            status_code=400,
+            detail="Entry keyword cannot be empty."
+        )
 
-    participants.clear()
-    winners.clear()
-    connected_username = username
-    status = "Connecting..."
+    async with data["lock"]:
+        old_client = data["client"]
 
-    client = TikTokLiveClient(unique_id=username)
+        if data["status"] in ("Connecting...", "Connected"):
+            raise HTTPException(
+                status_code=400,
+                detail="Already connected. Disconnect first."
+            )
 
-    @client.on(ConnectEvent)
-    async def on_connect(event: ConnectEvent):
-        global status
-        status = "Connected"
+        if old_client:
+            try:
+                await old_client.disconnect()
+            except Exception:
+                pass
 
-    @client.on(CommentEvent)
-    async def on_comment(event: CommentEvent):
-        message = event.comment or ""
+        data["participants"].clear()
+        data["winners"].clear()
+        data["keyword"] = new_keyword
+        data["connected_username"] = username
+        data["status"] = "Connecting..."
 
-        if message.strip() == keyword:
-            unique_name = event.user.unique_id.casefold()
+        client = TikTokLiveClient(unique_id=username)
+        data["client"] = client
 
-            if unique_name not in participants:
-                participants[unique_name] = {
-                    "username": event.user.unique_id,
-                    "nickname": event.user.nickname,
-                }
+        @client.on(ConnectEvent)
+        async def on_connect(event: ConnectEvent):
+            if data["client"] is client:
+                data["status"] = "Connected"
 
-    async def run_client():
-        global status
-        try:
-            await client.start()
-        except Exception as error:
-            status = f"Connection error: {error}"
+        @client.on(CommentEvent)
+        async def on_comment(event: CommentEvent):
+            if data["client"] is not client:
+                return
 
-    connection_task = asyncio.create_task(run_client())
+            message = event.comment or ""
 
-    return {"message": f"Connecting to @{username}", "keyword": keyword}
+            # Exact, case-sensitive keyword matching.
+            if message.strip() == data["keyword"]:
+                unique_name = event.user.unique_id.casefold()
+
+                if unique_name not in data["participants"]:
+                    data["participants"][unique_name] = {
+                        "username": event.user.unique_id,
+                        "nickname": event.user.nickname,
+                    }
+
+        async def run_client():
+            try:
+                await client.start()
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                if data["client"] is client:
+                    data["status"] = f"Connection error: {error}"
+
+        data["connection_task"] = asyncio.create_task(run_client())
+
+    return {
+        "message": f"Connecting to @{username}",
+        "keyword": new_keyword
+    }
+
 
 @app.post("/api/disconnect")
-async def disconnect_live():
-    global client, connection_task, connected_username, status
+async def disconnect_live(request: Request):
+    data = get_session_data(request)
 
-    if client:
-        await client.disconnect()
+    async with data["lock"]:
+        client = data["client"]
 
-    client = None
-    connection_task = None
-    connected_username = None
-    status = "Not connected"
+        if client:
+            try:
+                await client.disconnect()
+            except Exception as error:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Disconnection failed: {error}"
+                )
+
+        data["client"] = None
+        data["connection_task"] = None
+        data["connected_username"] = None
+        data["status"] = "Not connected"
 
     return {"message": "Disconnected from TikTok LIVE."}
-    
+
+
 @app.post("/api/reset")
-async def reset_giveaway():
-    participants.clear()
-    winners.clear()
+async def reset_giveaway(request: Request):
+    data = get_session_data(request)
+
+    data["participants"].clear()
+    data["winners"].clear()
 
     return {"message": "Giveaway has been reset successfully."}
-    
+
+
 @app.post("/api/draw")
-async def draw_winners(request: DrawRequest):
+async def draw_winners(request: Request, body: DrawRequest):
+    data = get_session_data(request)
+
     available = [
         participant
-        for username, participant in participants.items()
+        for username, participant in data["participants"].items()
         if username not in {
-            winner["username"].casefold() for winner in winners
+            winner["username"].casefold()
+            for winner in data["winners"]
         }
     ]
 
-    if request.amount < 1:
-        raise HTTPException(status_code=400, detail="Number of winners must be at least 1.")
+    if body.amount < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Number of winners must be at least 1."
+        )
 
     if not available:
-        raise HTTPException(status_code=400, detail="No eligible participants remaining.")
+        raise HTTPException(
+            status_code=400,
+            detail="No eligible participants remaining."
+        )
 
-    if request.amount > len(available):
+    if body.amount > len(available):
         raise HTTPException(
             status_code=400,
             detail=f"Only {len(available)} eligible participants remain."
         )
 
-    selected = random.SystemRandom().sample(available, request.amount)
-    winners.extend(selected)
+    selected = random.SystemRandom().sample(
+        available,
+        body.amount
+    )
+
+    data["winners"].extend(selected)
 
     return {
         "message": "Winner drawing completed!",
         "new_winners": selected,
-        "winner_count": len(winners),
+        "winner_count": len(data["winners"]),
     }
 
 
 @app.on_event("shutdown")
 async def shutdown():
-    if client:
-        await client.disconnect()
+    for data in sessions.values():
+        client = data["client"]
+
+        if client:
+            try:
+                await client.disconnect()
+            except Exception:
+                pass
