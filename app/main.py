@@ -72,6 +72,7 @@ def get_session_data(request: Request):
             "participants": {},
             "winners": [],
             "keyword": "JOIN",
+            "keywords": ["join"],
             "connected_username": None,
             "connection_task": None,
             "status": "Not connected",
@@ -140,13 +141,19 @@ async def connect_live(request: Request, body: ConnectRequest):
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
-    new_keyword = body.keyword.strip()
+        new_keywords = [
+        keyword.strip()
+        for keyword in body.keyword.split(",")
+        if keyword.strip()
+    ]
 
-    if not new_keyword:
+    if not new_keywords:
         raise HTTPException(
             status_code=400,
-            detail="Entry keyword cannot be empty."
+            detail="At least one entry keyword is required."
         )
+
+    new_keyword = ", ".join(new_keywords)
 
     async with data["lock"]:
         old_client = data["client"]
