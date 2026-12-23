@@ -654,6 +654,20 @@ async function revealWinners(winners, eligibleParticipants) {
 		);
 		
 		const [selectedWinner] = sequence.splice(winnerIndex, 1);
+
+		const fillerPool = [...sequence];
+		
+		while (sequence.length < 20 && fillerPool.length > 0) {
+		    const filler = [...fillerPool];
+		
+		    for (let j = filler.length - 1; j > 0; j--) {
+		        const k = Math.floor(Math.random() * (j + 1));
+		        [filler[j], filler[k]] = [filler[k], filler[j]];
+		    }
+		
+		    sequence.push(...filler);
+		}
+		
 		sequence.push(selectedWinner);
 
         slotTrack.replaceChildren();
