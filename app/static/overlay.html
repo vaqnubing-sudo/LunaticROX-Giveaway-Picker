@@ -160,7 +160,7 @@ async function revealWinners(participants, winners) {
             (reel.clientHeight - rowHeight) / 2 -
             targetIndex * rowHeight;
 
-        const startPosition = finalPosition - (20 * rowHeight);
+        const startPosition = finalPosition + (5 * rowHeight);
 
         slotTrack.style.transition = "none";
         slotTrack.style.transform =
