@@ -440,6 +440,18 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
         <button id="drawBtn">Draw Winner</button>
         <p id="winnerResult">No winner selected.</p>
     </section>
+
+	<section class="panel">
+	    <h2>🎥 TikTok LIVE Overlay</h2>
+	
+	    <label for="overlayUrl">Browser Source URL</label>
+	    <input id="overlayUrl" type="text" readonly
+	        placeholder="Loading overlay URL...">
+	
+	    <button id="copyOverlayBtn">Copy Overlay URL</button>
+	
+	    <p>Paste this URL into TikTok LIVE Studio as a Browser Source.</p>
+	</section>
 	
 	<section class="panel">
 		<h2>Giveaway Controls</h2>
@@ -485,6 +497,40 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 const connectBtn = document.getElementById("connectBtn");
 const statusText = document.getElementById("status");
 
+	async function loadOverlayUrl() {
+	    try {
+	        const response = await fetch("/api/overlay-info");
+	        const data = await response.json();
+	
+	        if (!response.ok) {
+	            throw new Error("Failed to load overlay information.");
+	        }
+	
+	        const overlayUrl =
+	            `${window.location.origin}/overlay?token=${encodeURIComponent(data.overlay_token)}`;
+	
+	        document.getElementById("overlayUrl").value = overlayUrl;
+	
+	    } catch (error) {
+	        console.error("Overlay URL error:", error);
+	    }
+	}
+	
+	document.getElementById("copyOverlayBtn").addEventListener("click", async () => {
+	    const overlayUrl = document.getElementById("overlayUrl");
+	
+	    try {
+	        await navigator.clipboard.writeText(overlayUrl.value);
+	        alert("Overlay URL copied!");
+	    } catch (error) {
+	        overlayUrl.select();
+	        document.execCommand("copy");
+	        alert("Overlay URL copied!");
+	    }
+	});
+	
+	loadOverlayUrl();
+	
 	document.getElementById("disconnectBtn").addEventListener("click", async () => {
 		if (!confirm("Are you sure you want to disconnect from TikTok LIVE?")) {
 			return;
