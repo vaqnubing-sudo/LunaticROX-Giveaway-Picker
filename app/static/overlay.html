@@ -184,6 +184,13 @@ async function revealWinners(participants, winners) {
         );
     }
 
+        await new Promise(resolve =>
+        setTimeout(resolve, 3000)
+    );
+
+    overlay.style.display = "none";
+    slotTrack.replaceChildren();
+
     processing = false;
 }
 
