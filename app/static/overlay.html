@@ -129,6 +129,7 @@ let processing = false;
 
 async function revealWinners(participants, winners) {
     processing = true;
+    console.log("Participants received by overlay:", participants);
     overlay.style.display = "flex";
 
     const rowHeight = 70;
