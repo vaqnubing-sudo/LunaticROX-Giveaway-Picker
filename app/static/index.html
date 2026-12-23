@@ -623,7 +623,7 @@ const statusText = document.getElementById("status");
     }
 });
 
-async function revealWinners(winners) {
+async function revealWinners(winners, eligibleParticipants) {
     const popup = document.getElementById("winnerPopup");
     const slotTrack = document.getElementById("slotTrack");
     const revealedWinners = document.getElementById("revealedWinners");
@@ -632,37 +632,39 @@ async function revealWinners(winners) {
     popup.style.display = "flex";
     revealedWinners.replaceChildren();
 
-    const response = await fetch("/api/status");
-    const status = await response.json();
-
-    const names = status.participants
-        .map(person => person.nickname)
-        .filter(Boolean);
+    let remainingParticipants = [...eligibleParticipants];
 
     const rowHeight = 70;
-    const targetIndex = 5;
     const duration = 12000;
 
     for (let i = 0; i < winners.length; i++) {
         const winner = winners[i];
 
-        const pool = [...names, winner.nickname];
+        const sequence = [...remainingParticipants];
 
-        const sequence = Array.from(
-            { length: 26 },
-            () => pool[Math.floor(Math.random() * pool.length)]
-        );
-
-        // Put the actual winner at the stopping position.
-        sequence[targetIndex] = winner.nickname;
+		// Shuffle all eligible participants.
+		for (let j = sequence.length - 1; j > 0; j--) {
+		    const k = Math.floor(Math.random() * (j + 1));
+		    [sequence[j], sequence[k]] = [sequence[k], sequence[j]];
+		}
+		
+		// Put the actual winner at the stopping position.
+		const winnerIndex = sequence.findIndex(
+	    person => person.username === winner.username
+		);
+		
+		const [selectedWinner] = sequence.splice(winnerIndex, 1);
+		sequence.push(selectedWinner);
 
         slotTrack.replaceChildren();
 
-        sequence.forEach((name, index) => {
-            const item = document.createElement("div");
-
-            item.className = "slot-item";
-            item.textContent = name;
+		const targetIndex = sequence.length - 1;
+		
+		sequence.forEach((person, index) => {
+		    const item = document.createElement("div");
+		
+		    item.className = "slot-item";
+		    item.textContent = person.nickname;
 
             if (index === targetIndex) {
                 item.classList.add("winner");
@@ -672,11 +674,12 @@ async function revealWinners(winners) {
         });
 
         // Start with the names positioned above the final position.
-        const finalPosition =
-            (reel.clientHeight - rowHeight) / 2 -
-            targetIndex * rowHeight;
-
-        const startPosition = finalPosition - (20 * rowHeight);
+		const finalPosition =
+		    (reel.clientHeight - rowHeight) / 2 -
+		    targetIndex * rowHeight;
+		
+		const startPosition =
+		finalPosition + (sequence.length - 1) * rowHeight;
 
         slotTrack.style.transition = "none";
         slotTrack.style.transform =
@@ -704,9 +707,14 @@ async function revealWinners(winners) {
 
         revealedWinners.appendChild(winnerItem);
 
-        await new Promise(resolve =>
-            setTimeout(resolve, 1000)
-        );
+		// Exclude this winner from the next shuffle.
+		remainingParticipants = remainingParticipants.filter(
+		    person => person.username !== winner.username
+		);
+		
+		await new Promise(resolve =>
+		    setTimeout(resolve, 1000)
+		);
     }
 }
 	
@@ -735,7 +743,7 @@ document.getElementById("drawBtn").addEventListener("click", async () => {
             winner => winner.nickname + " (@" + winner.username + ")"
         ).join(" | ");
 		
-		await revealWinners(data.new_winners);
+		await revealWinners(data.new_winners, data.eligible_participants);
 
         updateParticipants();
     } catch (error) {
