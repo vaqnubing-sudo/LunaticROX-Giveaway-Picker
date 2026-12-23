@@ -163,6 +163,63 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 	animation: winnerAppear 0.8s ease-out, goldenAura 3s ease-in-out 0.8s infinite alternate;
 }
 
+.slot-reel {
+    width: 100%;
+    max-width: 480px;
+    height: 110px;
+    margin: 35px auto;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #100d20;
+    border: 3px solid #d6ad55;
+    border-radius: 12px;
+    box-shadow:
+        0 0 15px rgba(214, 173, 85, 0.5),
+        inset 0 0 20px rgba(139, 92, 246, 0.25);
+}
+
+.slot-name {
+    width: 100%;
+    color: #f6d98b;
+    font-size: 42px;
+    font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow:
+        0 0 10px #d6ad55,
+        0 0 25px #8b5cf6;
+	transition: filter 0.1s ease;
+}
+
+.slot-name.rolling {
+    filter: blur(3px);
+    transform: scaleY(0.95);
+}
+
+.slot-name.stopped {
+    filter: blur(0);
+    transform: scaleY(1);
+    animation: slotStop 0.35s ease-out;
+}
+
+@keyframes slotStop {
+    0% {
+        transform: scaleY(0.7);
+        opacity: 0.5;
+    }
+    60% {
+        transform: scaleY(1.15);
+        opacity: 1;
+    }
+    100% {
+        transform: scaleY(1);
+    }
+}
+
 .winner-frame h1 {
     color: #f6d98b;
     font-size: 30px;
@@ -364,16 +421,13 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 		</div>
 		
 		<div class="winner-frame">
-			<div class="winner-decoration">✦ ✧ ✦</div>
-			<h1>GIVEAWAY WINNER</h1>
-			<div class="winner-divider"></div>
-			<p class="winner-label">CONGRATULATIONS, ADVENTURER!</p>
-			<h2 id="popupWinnerName">sonroxz</h2>
-			<div class="winner-decoration">✦ ✧ ✦</div>
-			
-			<button id="closeWinnerPopup" class="close-winner-btn">
-				CLOSE
-			</button>
+   			<div class="slot-reel">
+	        <div id="popupWinnerName" class="slot-name">sonroxz</div>
+    	</div>
+
+    	<button id="closeWinnerPopup" class="close-winner-btn">
+        	CLOSE
+    		</button>
 		</div>
 	</div>
 
@@ -472,6 +526,57 @@ const statusText = document.getElementById("status");
     }
 });
 
+async function revealWinners(winners) {
+    const popup = document.getElementById("winnerPopup");
+    const nameDisplay = document.getElementById("popupWinnerName");
+
+    popup.style.display = "flex";
+
+    const response = await fetch("/api/status");
+    const status = await response.json();
+
+    const names = status.participants
+        .map(person => person.nickname)
+        .filter(Boolean);
+
+    for (const winner of winners) {
+        const pool = names.length > 0
+            ? names
+            : winners.map(person => person.nickname);
+
+			nameDisplay.classList.remove("stopped");
+			nameDisplay.classList.add("rolling");
+		
+        // Roll through random participant names.
+        for (let i = 0; i < 22; i++) {
+            const randomName = pool[
+                Math.floor(Math.random() * pool.length)
+            ];
+
+            nameDisplay.textContent = randomName;
+
+            // Gradually slow down.
+            const progress = i / 21;
+            const delay = 35 + Math.pow(progress, 3) * 260;
+
+            await new Promise(resolve =>
+                setTimeout(resolve, delay)
+            );
+        }
+
+        // Stop on the actual selected winner.
+        nameDisplay.textContent = winner.nickname;
+
+		nameDisplay.classList.remove("rolling");
+		nameDisplay.classList.add("stopped");
+
+        // Pause before revealing the next winner.
+        await new Promise(resolve =>
+            setTimeout(resolve, 1200)
+        );
+    }
+}
+	
 document.getElementById("drawBtn").addEventListener("click", async () => {
     const amount = Number(document.getElementById("winnerAmount").value);
     const result = document.getElementById("winnerResult");
@@ -497,10 +602,7 @@ document.getElementById("drawBtn").addEventListener("click", async () => {
             winner => winner.nickname + " (@" + winner.username + ")"
         ).join(" | ");
 		
-		document.getElementById("popupWinnerName").textContent =
-		data.new_winners.map(winner => winner.nickname).join(", ");
-
-		document.getElementById("winnerPopup").style.display = "flex";
+		await revealWinners(data.new_winners);
 
         updateParticipants();
     } catch (error) {
