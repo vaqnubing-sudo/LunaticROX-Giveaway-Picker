@@ -623,8 +623,8 @@ const statusText = document.getElementById("status");
     }
 });
 
-
-async function revealWinners(winners, eligibleParticipants, drawResults) {
+	
+async function revealWinners(winners, eligibleParticipants) {
     const popup = document.getElementById("winnerPopup");
     const slotTrack = document.getElementById("slotTrack");
     const revealedWinners = document.getElementById("revealedWinners");
@@ -640,43 +640,27 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
 
     for (let i = 0; i < winners.length; i++) {
         const winner = winners[i];
-        const result = drawResults[i];
-        const outcome = result.outcome;
 
         const sequence = [...remainingParticipants];
 
-        // Shuffle all eligible participants.
-        for (let j = sequence.length - 1; j > 0; j--) {
-            const k = Math.floor(Math.random() * (j + 1));
-            [sequence[j], sequence[k]] = [sequence[k], sequence[j]];
-        }
-
-        // Remove the actual winner from the shuffled sequence.
-        const winnerIndex = sequence.findIndex(
-            person => person.username === winner.username
-        );
-
-        const [selectedWinner] = sequence.splice(winnerIndex, 1);
-
-        // For next-name wins, also remove the originally selected name.
-        let passedName = null;
-
-        if (outcome === "next_name") {
-            passedName = result.passed_name;
-
-            const passedIndex = sequence.findIndex(
-                person => person.username === passedName.username
-            );
-
-            if (passedIndex !== -1) {
-                sequence.splice(passedIndex, 1);
-            }
-        }
-
-        // Add random names only when needed for the animation.
-		const fillerPool = [...sequence];
+		// Shuffle all eligible participants.
+		for (let j = sequence.length - 1; j > 0; j--) {
+		    const k = Math.floor(Math.random() * (j + 1));
+		    [sequence[j], sequence[k]] = [sequence[k], sequence[j]];
+		}
 		
-		while (sequence.length < Math.max(20, remainingParticipants.length * 2)) {
+		// Put the actual winner at the stopping position.
+		const winnerIndex = sequence.findIndex(
+	    person => person.username === winner.username
+		);
+		
+		const [selectedWinner] = sequence.splice(winnerIndex, 1);
+
+		// Add random names to keep the animation long.
+		// Include ALL eligible participants, even the selected winner.
+		const fillerPool = [...remainingParticipants];
+
+		while (sequence.length < 20 && fillerPool.length > 0) {
 		    const recentNames = sequence
 		        .slice(-2)
 		        .map(person => person.username);
@@ -687,58 +671,32 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
 		
 		    if (candidates.length === 0) {
 		        candidates = fillerPool.filter(
-		            person => person.username !== sequence[sequence.length - 1]?.username
+		            person => person.username !== sequence[sequence.length - 1].username
 		        );
 		    }
 		
 		    if (candidates.length === 0) {
 		        candidates = fillerPool;
 		    }
-
-			if (candidates.length === 0) break;
-			
+		
 		    const nextPerson = candidates[
 		        Math.floor(Math.random() * candidates.length)
 		    ];
 		
 		    sequence.push(nextPerson);
 		}
-
-        // Build the final sequence based on the selected outcome.
-        if (outcome === "next_name") {
-            sequence.push(passedName);
-        }
-
-        sequence.push(selectedWinner);
-
-        // Near-miss: add another name after the actual winner.
-        let nearMissPerson = null;
-
-        if (outcome === "near_miss") {
-            const candidates = sequence.filter(
-                person => person.username !== winner.username
-            );
-
-            nearMissPerson = candidates[
-                Math.floor(Math.random() * candidates.length)
-            ];
-
-            if (nearMissPerson) {
-                sequence.push(nearMissPerson);
-            }
-        }
+		
+		sequence.push(selectedWinner);
 
         slotTrack.replaceChildren();
 
-        const targetIndex = sequence.findIndex(
-            person => person.username === winner.username
-        );
-
-        sequence.forEach((person, index) => {
-            const item = document.createElement("div");
-
-            item.className = "slot-item";
-            item.textContent = person.nickname;
+		const targetIndex = sequence.length - 1;
+		
+		sequence.forEach((person, index) => {
+		    const item = document.createElement("div");
+		
+		    item.className = "slot-item";
+		    item.textContent = person.nickname;
 
             if (index === targetIndex) {
                 item.classList.add("winner");
@@ -747,84 +705,33 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
             slotTrack.appendChild(item);
         });
 
-        const finalPosition =
-            (reel.clientHeight - rowHeight) / 2 -
-            targetIndex * rowHeight;
-
-        const startPosition =
-            finalPosition + targetIndex * rowHeight;
+        // Start with the names positioned above the final position.
+		const finalPosition =
+		    (reel.clientHeight - rowHeight) / 2 -
+		    targetIndex * rowHeight;
+		
+		const startPosition =
+		finalPosition + (sequence.length - 1) * rowHeight;
 
         slotTrack.style.transition = "none";
         slotTrack.style.transform =
             `translateY(${startPosition}px)`;
 
+        // Allow the browser to apply the starting position.
         void slotTrack.offsetHeight;
 
-        // Main spinning animation with progressive deceleration.
-		let landingPosition = finalPosition;
-		
-		if (outcome === "bounce") {
-		    landingPosition = finalPosition - 18;
-		} else if (outcome === "near_miss" && nearMissPerson) {
-		    landingPosition = finalPosition - rowHeight;
-		}
-		
-		const distance = landingPosition - startPosition;
-		
-		const animation = slotTrack.animate([
-		    {
-		        transform: `translateY(${startPosition}px)`,
-		        offset: 0
-		    },
-		    {
-		        transform: `translateY(${startPosition + distance * 0.45}px)`,
-		        offset: 0.25
-		    },
-		    {
-		        transform: `translateY(${startPosition + distance * 0.75}px)`,
-		        offset: 0.50
-		    },
-		    {
-		        transform: `translateY(${startPosition + distance * 0.92}px)`,
-		        offset: 0.75
-		    },
-		    {
-		        transform: `translateY(${startPosition + distance * 0.98}px)`,
-		        offset: 0.92
-		    },
-		    {
-		        transform: `translateY(${landingPosition}px)`,
-		        offset: 1
-		    }
-		], {
-		    duration: duration,
-		    fill: "forwards",
-		    easing: "linear"
-		});
-		
-		await animation.finished;
-		
-		slotTrack.style.transform = `translateY(${landingPosition}px)`;
-		animation.cancel();
-		
-		await new Promise(resolve =>
-		    setTimeout(resolve, 150)
-		);
+        // Scroll downward and gradually slow to the winner.
+        slotTrack.style.transition =
+            `transform ${duration}ms cubic-bezier(0.12, 0.75, 0.15, 1)`;
 
-        // Bounce or near-miss: return to the actual winner.
-        if (outcome === "bounce" || outcome === "near_miss") {
-            slotTrack.style.transition =
-                "transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+        slotTrack.style.transform =
+            `translateY(${finalPosition}px)`;
 
-            slotTrack.style.transform =
-                `translateY(${finalPosition}px)`;
+        await new Promise(resolve =>
+            setTimeout(resolve, duration + 150)
+        );
 
-            await new Promise(resolve =>
-                setTimeout(resolve, 500)
-            );
-        }
-
-        // Show the actual winner.
+        // Keep this winner visible below the slot machine.
         const winnerItem = document.createElement("div");
 
         winnerItem.className = "revealed-winner";
@@ -832,16 +739,14 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
 
         revealedWinners.appendChild(winnerItem);
 
-        // Exclude actual winner and, for next-name wins, the passed name.
-        remainingParticipants = remainingParticipants.filter(
-            person =>
-                person.username !== winner.username &&
-                (!passedName || person.username !== passedName.username)
-        );
-
-        await new Promise(resolve =>
-            setTimeout(resolve, 1000)
-        );
+		// Exclude this winner from the next shuffle.
+		remainingParticipants = remainingParticipants.filter(
+		    person => person.username !== winner.username
+		);
+		
+		await new Promise(resolve =>
+		    setTimeout(resolve, 1000)
+		);
     }
 }
 
