@@ -133,7 +133,7 @@ async function revealWinners(participants, winners) {
     overlay.style.display = "flex";
 
     const rowHeight = 70;
-    const targetIndex = 25;
+    const targetIndex = 5;
     const duration = 4500;
 
     for (const winner of winners) {
@@ -160,7 +160,7 @@ async function revealWinners(participants, winners) {
             (reel.clientHeight - rowHeight) / 2 -
             targetIndex * rowHeight;
 
-        const startPosition = finalPosition + (5 * rowHeight);
+        const startPosition = finalPosition - (20 * rowHeight);
 
         slotTrack.style.transition = "none";
         slotTrack.style.transform =
