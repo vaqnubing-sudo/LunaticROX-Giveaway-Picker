@@ -673,39 +673,36 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
             }
         }
 
-        // Add random names to keep the animation long.
-        const fillerPool = sequence.filter(
-            person => !passedName ||
-                person.username !== passedName.username
-        );
+        // Add random names only when needed for the animation.
+		const fillerPool = [...sequence];
+		
+		while (sequence.length < Math.max(20, remainingParticipants.length * 2)) {
+		    const recentNames = sequence
+		        .slice(-2)
+		        .map(person => person.username);
+		
+		    let candidates = fillerPool.filter(
+		        person => !recentNames.includes(person.username)
+		    );
+		
+		    if (candidates.length === 0) {
+		        candidates = fillerPool.filter(
+		            person => person.username !== sequence[sequence.length - 1]?.username
+		        );
+		    }
+		
+		    if (candidates.length === 0) {
+		        candidates = fillerPool;
+		    }
 
-        while (sequence.length < 20 - (passedName ? 1 : 0)) {
-            const recentNames = sequence
-                .slice(-2)
-                .map(person => person.username);
-
-            let candidates = fillerPool.filter(
-                person => !recentNames.includes(person.username)
-            );
-
-            if (candidates.length === 0) {
-                candidates = fillerPool.filter(
-                    person => person.username !== sequence[sequence.length - 1]?.username
-                );
-            }
-
-            if (candidates.length === 0) {
-                candidates = fillerPool;
-            }
-
-            if (candidates.length === 0) break;
-
-            const nextPerson = candidates[
-                Math.floor(Math.random() * candidates.length)
-            ];
-
-            sequence.push(nextPerson);
-        }
+			if (candidates.length === 0) break;
+			
+		    const nextPerson = candidates[
+		        Math.floor(Math.random() * candidates.length)
+		    ];
+		
+		    sequence.push(nextPerson);
+		}
 
         // Build the final sequence based on the selected outcome.
         if (outcome === "next_name") {
@@ -763,24 +760,56 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
 
         void slotTrack.offsetHeight;
 
-        // Start the main spinning animation.
-        slotTrack.style.transition =
-            `transform ${duration}ms cubic-bezier(0.12, 0.75, 0.15, 1)`;
-
-        let landingPosition = finalPosition;
-
-        if (outcome === "bounce") {
-            landingPosition = finalPosition - 18;
-        } else if (outcome === "near_miss" && nearMissPerson) {
-            landingPosition = finalPosition - rowHeight;
-        }
-
-        slotTrack.style.transform =
-            `translateY(${landingPosition}px)`;
-
-        await new Promise(resolve =>
-            setTimeout(resolve, duration + 150)
-        );
+        // Main spinning animation with progressive deceleration.
+		let landingPosition = finalPosition;
+		
+		if (outcome === "bounce") {
+		    landingPosition = finalPosition - 18;
+		} else if (outcome === "near_miss" && nearMissPerson) {
+		    landingPosition = finalPosition - rowHeight;
+		}
+		
+		const distance = landingPosition - startPosition;
+		
+		const animation = slotTrack.animate([
+		    {
+		        transform: `translateY(${startPosition}px)`,
+		        offset: 0
+		    },
+		    {
+		        transform: `translateY(${startPosition + distance * 0.45}px)`,
+		        offset: 0.25
+		    },
+		    {
+		        transform: `translateY(${startPosition + distance * 0.75}px)`,
+		        offset: 0.50
+		    },
+		    {
+		        transform: `translateY(${startPosition + distance * 0.92}px)`,
+		        offset: 0.75
+		    },
+		    {
+		        transform: `translateY(${startPosition + distance * 0.98}px)`,
+		        offset: 0.92
+		    },
+		    {
+		        transform: `translateY(${landingPosition}px)`,
+		        offset: 1
+		    }
+		], {
+		    duration: duration,
+		    fill: "forwards",
+		    easing: "linear"
+		});
+		
+		await animation.finished;
+		
+		slotTrack.style.transform = `translateY(${landingPosition}px)`;
+		animation.cancel();
+		
+		await new Promise(resolve =>
+		    setTimeout(resolve, 150)
+		);
 
         // Bounce or near-miss: return to the actual winner.
         if (outcome === "bounce" || outcome === "near_miss") {
