@@ -127,7 +127,7 @@ const reel = document.querySelector(".slot-reel");
 
 let processing = false;
 
-async function revealWinners(winners) {
+async function revealWinners(participants, winners) {
     processing = true;
     overlay.style.display = "flex";
 
@@ -139,7 +139,7 @@ async function revealWinners(winners) {
         const sequence = Array.from(
             { length: 26 },
             () => {
-                const names = winners.map(item => item.nickname);
+                const names = participants.map(item => item.nickname);
                 return names[Math.floor(Math.random() * names.length)];
             }
         );
@@ -204,7 +204,7 @@ async function checkEvents() {
         const data = await response.json();
 
         for (const event of data.events) {
-            await revealWinners(event.winners);
+            await revealWinners(event.participants, event.winners);
         }
     } catch (error) {
         console.error("Overlay connection error:", error);
