@@ -658,10 +658,28 @@ async function revealWinners(winners, eligibleParticipants) {
 		// Add random names to keep the animation long.
 		// Include ALL eligible participants, even the selected winner.
 		const fillerPool = [...remainingParticipants];
-		
+
 		while (sequence.length < 20 && fillerPool.length > 0) {
-		    const nextPerson = fillerPool[
-		        Math.floor(Math.random() * fillerPool.length)
+		    const recentNames = sequence
+		        .slice(-2)
+		        .map(person => person.username);
+		
+		    let candidates = fillerPool.filter(
+		        person => !recentNames.includes(person.username)
+		    );
+		
+		    if (candidates.length === 0) {
+		        candidates = fillerPool.filter(
+		            person => person.username !== sequence[sequence.length - 1].username
+		        );
+		    }
+		
+		    if (candidates.length === 0) {
+		        candidates = fillerPool;
+		    }
+		
+		    const nextPerson = candidates[
+		        Math.floor(Math.random() * candidates.length)
 		    ];
 		
 		    sequence.push(nextPerson);
