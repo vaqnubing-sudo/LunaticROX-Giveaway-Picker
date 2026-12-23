@@ -81,7 +81,6 @@ def get_session_data(request: Request):
             "overlay_token": secrets.token_urlsafe(32),
             "overlay_queue": [],
         }
-    }
 
     return sessions[session_id]
 
