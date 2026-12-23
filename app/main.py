@@ -298,6 +298,10 @@ async def draw_winners(request: Request, body: DrawRequest):
     data["winners"].extend(selected)
 
     data["overlay_queue"].append({
+        "participants": [
+            {"nickname": participant["nickname"]}
+            for participant in data["participants"].values()
+        ],
         "winners": [
             {"nickname": winner["nickname"]}
             for winner in selected
