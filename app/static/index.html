@@ -621,44 +621,31 @@ const statusText = document.getElementById("status");
     }
 });
 
-async function revealWinners(winners) {
-    const popup = document.getElementById("winnerPopup");
-    const slotTrack = document.getElementById("slotTrack");
-    const revealedWinners = document.getElementById("revealedWinners");
-    const reel = document.querySelector(".slot-reel");
-
-    popup.style.display = "flex";
-    revealedWinners.replaceChildren();
-
-    const response = await fetch("/api/status");
-    const status = await response.json();
-
-    const names = status.participants
-        .map(person => person.nickname)
-        .filter(Boolean);
+async function revealWinners(participants, winners) {
+    processing = true;
+    overlay.style.display = "flex";
 
     const rowHeight = 70;
     const targetIndex = 5;
     const duration = 4500;
 
-    for (let i = 0; i < winners.length; i++) {
-        const winner = winners[i];
-
-        const pool = [...names, winner.nickname];
+    for (const winner of winners) {
+        const pool = [
+            ...participants.map(person => person.nickname).filter(Boolean),
+            winner.nickname
+        ];
 
         const sequence = Array.from(
             { length: 26 },
             () => pool[Math.floor(Math.random() * pool.length)]
         );
 
-        // Put the actual winner at the stopping position.
         sequence[targetIndex] = winner.nickname;
 
         slotTrack.replaceChildren();
 
         sequence.forEach((name, index) => {
             const item = document.createElement("div");
-
             item.className = "slot-item";
             item.textContent = name;
 
@@ -669,7 +656,6 @@ async function revealWinners(winners) {
             slotTrack.appendChild(item);
         });
 
-        // Start with the names positioned above the final position.
         const finalPosition =
             (reel.clientHeight - rowHeight) / 2 -
             targetIndex * rowHeight;
@@ -680,10 +666,8 @@ async function revealWinners(winners) {
         slotTrack.style.transform =
             `translateY(${startPosition}px)`;
 
-        // Allow the browser to apply the starting position.
         void slotTrack.offsetHeight;
 
-        // Scroll downward and gradually slow to the winner.
         slotTrack.style.transition =
             `transform ${duration}ms cubic-bezier(0.12, 0.75, 0.15, 1)`;
 
@@ -694,18 +678,18 @@ async function revealWinners(winners) {
             setTimeout(resolve, duration + 150)
         );
 
-        // Keep this winner visible below the slot machine.
-        const winnerItem = document.createElement("div");
+        const item = document.createElement("div");
+        item.className = "revealed-winner";
+        item.textContent = "🏆 " + winner.nickname;
 
-        winnerItem.className = "revealed-winner";
-        winnerItem.textContent = `🏆 ${winner.nickname}`;
-
-        revealedWinners.appendChild(winnerItem);
+        revealedWinners.appendChild(item);
 
         await new Promise(resolve =>
             setTimeout(resolve, 1000)
         );
     }
+
+    processing = false;
 }
 	
 document.getElementById("drawBtn").addEventListener("click", async () => {
