@@ -21,11 +21,19 @@ body {
 }
 
 #overlay {
-    display: none;
+    display: flex;
     width: 100%;
     min-height: 100vh;
     align-items: center;
     justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+#overlay.show {
+    opacity: 1;
+    visibility: visible;
 }
 
 .winner-frame {
@@ -130,7 +138,7 @@ let processing = false;
 async function revealWinners(participants, winners) {
     processing = true;
     console.log("Participants received by overlay:", participants);
-    overlay.style.display = "flex";
+    overlay.classList.add("show");
 
     const rowHeight = 70;
     const targetIndex = 5;
@@ -188,7 +196,7 @@ async function revealWinners(participants, winners) {
         setTimeout(resolve, 3000)
     );
 
-    overlay.style.display = "none";
+    overlay.classList.remove("show");
     slotTrack.replaceChildren();
 
     processing = false;
