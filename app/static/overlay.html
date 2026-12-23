@@ -178,11 +178,6 @@ async function revealWinners(participants, winners) {
             setTimeout(resolve, duration + 150)
         );
 
-        const item = document.createElement("div");
-        item.className = "revealed-winner";
-        item.textContent = "🏆 " + winner.nickname;
-
-        revealedWinners.appendChild(item);
 
         await new Promise(resolve =>
             setTimeout(resolve, 1000)
