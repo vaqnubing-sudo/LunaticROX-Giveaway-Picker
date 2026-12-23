@@ -259,20 +259,17 @@ async def reset_giveaway(request: Request):
     return {"message": "Giveaway has been reset successfully."}
 
 
-
 @app.post("/api/draw")
 async def draw_winners(request: Request, body: DrawRequest):
     data = get_session_data(request)
 
-    already_won = {
-        winner["username"].casefold()
-        for winner in data["winners"]
-    }
-
     available = [
         participant
         for username, participant in data["participants"].items()
-        if username.casefold() not in already_won
+        if username not in {
+            winner["username"].casefold()
+            for winner in data["winners"]
+        }
     ]
 
     if body.amount < 1:
@@ -293,31 +290,10 @@ async def draw_winners(request: Request, body: DrawRequest):
             detail=f"Only {len(available)} eligible participants remain."
         )
 
-    rng = random.SystemRandom()
-    remaining = list(available)
-    selected = []
-    draw_results = []
-
-    for _ in range(body.amount):
-        original = rng.choice(remaining)
-        remaining.remove(original)
-
-        outcome = rng.choice(["bounce", "near_miss", "next_name"])
-        winner = original
-
-        if outcome == "next_name" and remaining:
-            winner = rng.choice(remaining)
-            remaining.remove(winner)
-        elif outcome == "next_name":
-            outcome = "bounce"
-
-        selected.append(winner)
-
-        draw_results.append({
-            "outcome": outcome,
-            "winner": winner,
-            "passed_name": original if outcome == "next_name" else None
-        })
+    selected = random.SystemRandom().sample(
+        available,
+        body.amount
+    )
 
     data["winners"].extend(selected)
 
@@ -336,7 +312,6 @@ async def draw_winners(request: Request, body: DrawRequest):
         "message": "Winner drawing completed!",
         "new_winners": selected,
         "eligible_participants": available,
-        "draw_results": draw_results,
         "winner_count": len(data["winners"]),
     }
 
