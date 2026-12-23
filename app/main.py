@@ -77,7 +77,11 @@ def get_session_data(request: Request):
             "connection_task": None,
             "status": "Not connected",
             "lock": asyncio.Lock(),
+
+            "overlay_token": secrets.token_urlsafe(32),
+            "overlay_queue": [],
         }
+    }
 
     return sessions[session_id]
 
@@ -116,6 +120,9 @@ def extract_username(url):
 async def home():
     return FileResponse(BASE_DIR / "static" / "index.html")
 
+@app.get("/overlay")
+async def overlay_page():
+    return FileResponse(BASE_DIR / "static" / "overlay.html")
 
 @app.get("/api/status")
 async def get_status(request: Request):
@@ -291,10 +298,52 @@ async def draw_winners(request: Request, body: DrawRequest):
 
     data["winners"].extend(selected)
 
+    data["overlay_queue"].append({
+        "winners": [
+            {"nickname": winner["nickname"]}
+            for winner in selected
+        ]
+    })
+
     return {
         "message": "Winner drawing completed!",
         "new_winners": selected,
         "winner_count": len(data["winners"]),
+    }
+
+@app.get("/api/overlay-info")
+async def get_overlay_info(request: Request):
+    data = get_session_data(request)
+
+    return {
+        "overlay_token": data["overlay_token"]
+    }
+
+@app.get("/api/overlay-events")
+async def get_overlay_events(token: str):
+    data = next(
+        (
+            session
+            for session in sessions.values()
+            if secrets.compare_digest(
+                token,
+                session["overlay_token"]
+            )
+        ),
+        None
+    )
+
+    if data is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Invalid overlay token."
+        )
+
+    events = data["overlay_queue"]
+    data["overlay_queue"] = []
+
+    return {
+        "events": events
     }
 
 @app.post("/api/remove-winner")
