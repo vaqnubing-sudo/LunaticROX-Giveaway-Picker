@@ -290,10 +290,39 @@ async def draw_winners(request: Request, body: DrawRequest):
             detail=f"Only {len(available)} eligible participants remain."
         )
 
-    selected = random.SystemRandom().sample(
-        available,
-        body.amount
-    )
+        rng = random.SystemRandom()
+
+    selected = []
+    draw_results = []
+
+    remaining = available.copy()
+
+    for _ in range(body.amount):
+        original = rng.choice(remaining)
+        remaining.remove(original)
+
+        outcome = rng.choice(["A", "B", "C"])
+
+        if outcome == "C" and remaining:
+            actual_winner = rng.choice(remaining)
+            remaining.remove(actual_winner)
+
+            draw_results.append({
+                "outcome": "C",
+                "passed": original,
+                "winner": actual_winner,
+            })
+
+            selected.append(actual_winner)
+
+        else:
+            draw_results.append({
+                "outcome": outcome,
+                "passed": None,
+                "winner": original,
+            })
+
+            selected.append(original)
 
     data["winners"].extend(selected)
 
@@ -308,10 +337,11 @@ async def draw_winners(request: Request, body: DrawRequest):
         ]
     })
 
-    return {
+        return {
         "message": "Winner drawing completed!",
         "new_winners": selected,
         "eligible_participants": available,
+        "draw_results": draw_results,
         "winner_count": len(data["winners"]),
     }
 
