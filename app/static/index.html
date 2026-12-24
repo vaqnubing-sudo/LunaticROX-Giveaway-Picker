@@ -644,7 +644,7 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
 			const animationOutcome = drawResult.outcome;
 			const passedParticipant = drawResult.passed;
 
-        const sequence = [...remainingParticipants];
+      const sequence = [...remainingParticipants];
 
 		// Shuffle all eligible participants.
 		for (let j = sequence.length - 1; j > 0; j--) {
@@ -652,17 +652,20 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
 		    [sequence[j], sequence[k]] = [sequence[k], sequence[j]];
 		}
 		
-		// Put the actual winner at the stopping position.
-		const winnerIndex = sequence.findIndex(
-	    person => person.username === winner.username
-		);
+		// Keep the actual winner in the shuffle for Outcome C.
+		let selectedWinner = winner;
 		
-		const [selectedWinner] = sequence.splice(winnerIndex, 1);
-
+		if (animationOutcome !== "C") {
+		    const winnerIndex = sequence.findIndex(
+		        person => person.username === winner.username
+		    );
+		
+		    [selectedWinner] = sequence.splice(winnerIndex, 1);
+		}
+		
 		// Add random names to keep the animation long.
-		// Include ALL eligible participants, even the selected winner.
 		const fillerPool = [...remainingParticipants];
-
+		
 		while (sequence.length < 20 && fillerPool.length > 0) {
 		    const recentNames = sequence
 		        .slice(-2)
@@ -690,14 +693,6 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
 		}
 		
 		if (animationOutcome === "C" && passedParticipant) {
-		    const passedUsername = passedParticipant.username;
-		
-		    const filteredSequence = sequence.filter(
-		        person => person.username !== passedUsername
-		    );
-		
-		    sequence.length = 0;
-		    sequence.push(...filteredSequence);
 		    sequence.push(passedParticipant);
 		}
 		
@@ -753,30 +748,56 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
         // Allow the browser to apply the starting position.
         void slotTrack.offsetHeight;
 
-        // Roll past the winner, then bounce back to the actual winner.
-		const overshootPosition =
-    		finalPosition - overshootDistance * rowHeight;
+        if (animationOutcome === "C" && passedParticipant) {
+		    // First, slow down on the passed participant.
+		    const passedPosition = finalPosition + rowHeight;
 		
-		slotTrack.style.transition =
-		    `transform ${duration - 1500}ms cubic-bezier(0.12, 0.75, 0.15, 1)`;
+		    slotTrack.style.transition =
+		        `transform ${duration - 1500}ms cubic-bezier(0.12, 0.75, 0.15, 1)`;
 		
-		slotTrack.style.transform =
-		    `translateY(${overshootPosition}px)`;
+		    slotTrack.style.transform =
+		        `translateY(${passedPosition}px)`;
 		
-		await new Promise(resolve =>
-		    setTimeout(resolve, duration - 1500)
-		);
+		    await new Promise(resolve =>
+		        setTimeout(resolve, duration - 1500)
+		    );
 		
-		// Bounce back to the actual winner.
-		slotTrack.style.transition =
-		    "transform 1.5s cubic-bezier(0.22, 1, 0.36, 1)";
+		    // Then pass them and settle on the actual winner.
+		    slotTrack.style.transition =
+		        "transform 1.5s cubic-bezier(0.22, 1, 0.36, 1)";
 		
-		slotTrack.style.transform =
-		    `translateY(${finalPosition}px)`;
+		    slotTrack.style.transform =
+		        `translateY(${finalPosition}px)`;
 		
-		await new Promise(resolve =>
-		    setTimeout(resolve, 1650)
-		);
+		    await new Promise(resolve =>
+		        setTimeout(resolve, 1650)
+		    );
+		
+		} else {
+		    // Existing A/B animation.
+		    const overshootPosition =
+		        finalPosition - overshootDistance * rowHeight;
+		
+		    slotTrack.style.transition =
+		        `transform ${duration - 1500}ms cubic-bezier(0.12, 0.75, 0.15, 1)`;
+		
+		    slotTrack.style.transform =
+		        `translateY(${overshootPosition}px)`;
+		
+		    await new Promise(resolve =>
+		        setTimeout(resolve, duration - 1500)
+		    );
+		
+		    slotTrack.style.transition =
+		        "transform 1.5s cubic-bezier(0.22, 1, 0.36, 1)";
+		
+		    slotTrack.style.transform =
+		        `translateY(${finalPosition}px)`;
+		
+		    await new Promise(resolve =>
+		        setTimeout(resolve, 1650)
+		    );
+		}
 
         // Keep this winner visible below the slot machine.
         const winnerItem = document.createElement("div");
