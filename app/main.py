@@ -301,7 +301,7 @@ async def draw_winners(request: Request, body: DrawRequest):
         original = rng.choice(remaining)
         remaining.remove(original)
 
-        outcome = rng.choice(["A", "B", "C", "D"])
+        outcome = "D"
 
         if outcome == "C" and remaining:
             actual_winner = rng.choice(remaining)
