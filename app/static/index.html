@@ -624,7 +624,7 @@ const statusText = document.getElementById("status");
 });
 
 	
-async function revealWinners(winners, eligibleParticipants) {
+async function revealWinners(winners, eligibleParticipants, drawResults) {
     const popup = document.getElementById("winnerPopup");
     const slotTrack = document.getElementById("slotTrack");
     const revealedWinners = document.getElementById("revealedWinners");
@@ -640,7 +640,9 @@ async function revealWinners(winners, eligibleParticipants) {
 
     for (let i = 0; i < winners.length; i++) {
         const winner = winners[i];
-		const animationOutcome = Math.random() < 0.5 ? "A" : "B";
+			const drawResult = drawResults[i];
+			const animationOutcome = drawResult.outcome;
+			const passedParticipant = drawResult.passed;
 
         const sequence = [...remainingParticipants];
 
@@ -685,6 +687,18 @@ async function revealWinners(winners, eligibleParticipants) {
 		    ];
 		
 		    sequence.push(nextPerson);
+		}
+		
+		if (animationOutcome === "C" && passedParticipant) {
+		    const passedUsername = passedParticipant.username;
+		
+		    const filteredSequence = sequence.filter(
+		        person => person.username !== passedUsername
+		    );
+		
+		    sequence.length = 0;
+		    sequence.push(...filteredSequence);
+		    sequence.push(passedParticipant);
 		}
 		
 		sequence.push(selectedWinner);
