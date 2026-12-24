@@ -290,7 +290,7 @@ async def draw_winners(request: Request, body: DrawRequest):
             detail=f"Only {len(available)} eligible participants remain."
         )
 
-        rng = random.SystemRandom()
+    rng = random.SystemRandom()
 
     selected = []
     draw_results = []
