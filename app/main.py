@@ -337,7 +337,7 @@ async def draw_winners(request: Request, body: DrawRequest):
         ]
     })
 
-        return {
+    return {
         "message": "Winner drawing completed!",
         "new_winners": selected,
         "eligible_participants": available,
