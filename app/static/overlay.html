@@ -373,14 +373,6 @@ async function revealWinners(participants, winners, drawResults) {
             );
         }
 
-        // Keep this winner visible below the slot machine.
-        const winnerItem = document.createElement("div");
-
-        winnerItem.className = "revealed-winner";
-        winnerItem.textContent = `🏆 ${winner.nickname}`;
-
-        revealedWinners.appendChild(winnerItem);
-
         // Exclude this winner from the next shuffle.
         remainingParticipants = remainingParticipants.filter(
             person => person.username !== winner.username
