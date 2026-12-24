@@ -705,7 +705,7 @@ async function revealWinners(winners, eligibleParticipants, drawResults) {
 
 		const winnerStopIndex = sequence.length - 1;
 
-		let overshootDistance = animationOutcome === "A" ? 0.5 : 1;
+		let overshootDistance = animationOutcome === "A" ? 0.5 : animationOutcome === "B" ? 1 : 0;
 		
 		let candidates = remainingParticipants.filter(
 		    person => person.username !== selectedWinner.username
